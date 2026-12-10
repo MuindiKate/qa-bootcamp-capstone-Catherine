@@ -17,35 +17,37 @@
 
 | What | Why |
 |---|---|
-| Same-price sort order | Low impact, and there's no rule yet. I note what I see but don't test against an expected result. |
-| Very long search text | Low likelihood and low impact, only cosmetic. |
-| Mobile and accessibility | Not in the brief. Asked the PO. If it ships, the business accepts this gap. |
+| Same-price sort order | PO: not decided. Low impact. I note what I see but don't test against an expected result. |
+| Very long search text | PO: no maximum decided. Low likelihood and low impact, only cosmetic. |
+| Mobile and accessibility | PO: not decided for this release. If it ships, the business accepts this gap. |
 | Load and performance testing | No tools or permission to load a shared live site. I only time single requests. |
 | Login, cart, checkout | Not part of this release. |
 | Security testing beyond special characters | Out of scope on a shared practice site. |
 
-## 3. Assumptions
+## 3. Assumptions and PO answers
 
-| ID | Assumption | Status |
-|---|---|---|
-| A1 | Search matches the text anywhere in a product name ("hammer" returns Sledgehammer). | Waiting on PO |
-| A2 | Search ignores capital letters. | Waiting on PO |
-| A3 | Spaces at the start and end of a search are ignored. | Waiting on PO |
-| A4 | An empty search shows the full catalogue. | Waiting on PO |
-| A5 | Special characters are treated as plain text and never break the page. | Waiting on PO |
-| A6 | Both ends of the price range are included. | Waiting on PO |
-| A7 | Search, category and price filters all apply together. | Waiting on PO |
-| A8 | Sort applies to all results across every page. | Waiting on PO |
-| A9 | With equal prices, any order is fine as long as prices are in order. | Waiting on PO |
-| A10 | No results shows a clear message, never a blank page. | Waiting on PO |
-| A11 | "Quick" means results within about 2 seconds under normal conditions. | Waiting on PO |
-| A12 | Mobile and accessibility are not part of this release. | Waiting on PO |
+| ID | What I assumed | PO answer (Thu 10 Dec) | Source now |
+|---|---|---|---|
+| A1 | Search matches the text anywhere in a product name | Yes, anywhere in the name | PO answers |
+| A2 | Search ignores capital letters | Yes, capitals don't matter | PO answers |
+| A3 | Spaces at the start and end are ignored | Yes | PO answers |
+| A4 | An empty search shows the full catalogue | Yes | PO answers |
+| A5 | Special characters are plain text and never break the page | Yes | PO answers |
+| A6 | Both ends of the price range are included | Yes, both ends | PO answers |
+| A7 | Search, category and price filters all apply together | Yes | PO answers |
+| A8 | Sort applies to all results across every page | Yes, all results | PO answers |
+| A9 | With equal prices, any order is fine as long as prices are in order | Not decided | Still an assumption |
+| A10 | No results shows a clear message, never a blank page | Yes | PO answers |
+| A11 | "Quick" means results within about 2 seconds | Yes, about 2 seconds | PO answers |
+| A12 | Mobile and accessibility are not part of this release | Not decided | Still an assumption |
+| A13 | If min price is higher than max, the page shows no results or a message, never an error | Not asked | New assumption |
+| A14 | There is no maximum search length, but a very long search must not break the page | Not decided | Still an assumption |
 
 ## 4. Risks
 
 | # | Risk | Likelihood | Impact | Why | A test idea |
 |---|---|---|---|---|---|
-| 1 | Search misses products whose name contains the search word | High | High | Seen while exploring: "hammer" doesn't return Sledgehammer. Shoppers think it isn't sold. | Search "hammer" and check every product with "hammer" in its name is returned |
+| 1 | Search misses products whose name contains the search word | High (confirmed) | High | "hammer" doesn't return Sledgehammer. The PO confirmed search must match anywhere in the name, so this is a defect. | Search "hammer" and check every product with "hammer" in its name is returned |
 | 2 | Filters don't combine correctly | Medium | High | Shoppers get products that don't match and stop trusting the results | Search, tick a category and set a price range, then check every result matches all three |
 | 3 | Price range leaves out products priced exactly on the limit | Medium | High | Products disappear with no hint why | Set a range ending on an exact product price |
 | 4 | Sort only orders the visible page | Low | High | Shoppers miss cheaper products on later pages | Check page 2's first price isn't lower than page 1's last |
@@ -56,28 +58,29 @@
 | 9 | Results are slow | Low | Medium | Shoppers leave | Time the search API response |
 | 10 | Same-price products change order | Medium | Low | Slightly confusing | Sort twice and compare |
 | 11 | Very long search text breaks the layout | Low | Low | Rare and cosmetic | Paste 500 characters |
-| 12 | Mobile or accessibility problems | Medium | Medium | Some shoppers can't use the feature | Excluded, waiting on PO |
+| 12 | Mobile or accessibility problems | Medium | Medium | Some shoppers can't use the feature | Excluded, PO hasn't decided |
 
 ## 5. Scenarios
 
 | ID | Scenario | Steps | Expected result | Source | UI/API | Automate? |
 |---|---|---|---|---|---|---|
-| S1 | Search finds a word anywhere in the name | GET /products/search?q=hammer | Every product whose name contains "hammer" (any case, anywhere, including Sledgehammer) is returned | Brief ("accurate") + A1 | API | Yes |
-| S2 | Search finds a word anywhere in the name (UI) | Search "hammer" in the search box | Sledgehammer is in the results | Brief + A1 | UI | Yes |
-| S3 | Search ignores capital letters | Search "HAMMER" and "hammer" | Same products for both | A2 | API | Yes |
-| S4 | Search trims spaces | Search "  pliers  " and "pliers" | Same products for both | A3 | API | Manual |
-| S5 | Empty search | Click Search with an empty box | The full catalogue shows | A4 | UI | Manual |
-| S6 | Special characters | Search %, ' and <b> | The page loads, no error, a normal result or no-results message | A5 | UI | Manual |
-| S7 | No results | Search "zzzzzz" | A clear "no products found" message, not a blank page | A10 | UI | Yes |
-| S8 | Price range includes both ends | Pick a real product's price from the API, then GET /products?between=price,{price},{price+10} | That product is in the results | A6 | API | Yes |
-| S9 | Price range only shows prices inside it | GET /products?between=price,10,20 | Every price is from 10 to 20 inclusive | Brief + A6 | API | Yes |
-| S10 | Search plus category combine | Search "hammer", then tick the Hammer category | Every result contains "hammer" and is in Hammer | Brief + A7 | UI | Yes |
-| S11 | Search plus category plus price combine | Search, tick a category, set a price range | Every result matches all three | Brief + A7 | UI | Manual |
-| S12 | Sort by price low to high across pages | GET /products?sort=price,asc for page 1 and page 2 | Prices go up on each page, and page 2's first price is at least page 1's last | Brief + A8 | API | Yes |
+| S1 | Search finds a word anywhere in the name | GET /products/search?q=hammer | Every product whose name contains "hammer" (any case, anywhere, including Sledgehammer) is returned | PO answers (A1) | API | Yes |
+| S2 | Search finds a word anywhere in the name (UI) | Search "hammer" in the search box | Sledgehammer is in the results | PO answers (A1) | UI | Yes |
+| S3 | Search ignores capital letters | Search "HAMMER" and "hammer" | Same products for both | PO answers (A2) | API | Manual |
+| S4 | Search trims spaces | Search "  pliers  " and "pliers" | Same products for both | PO answers (A3) | API | Manual |
+| S5 | Empty search | Click Search with an empty box | The full catalogue shows | PO answers (A4) | UI | Manual |
+| S6 | Special characters | Search %, ' and <b> | The page loads, no error, a normal result or no-results message | PO answers (A5) | UI | Manual |
+| S7 | No results | Search "zzzzzz" | A clear "no products found" message, not a blank page | PO answers (A10) | UI | Manual |
+| S8 | Price range includes both ends | Pick a real product's price from the API, then GET /products?between=price,{price},{price+10} | That product is in the results | PO answers (A6) | API | Manual |
+| S9 | Price range only shows prices inside it | GET /products?between=price,10,20 | Every price is from 10 to 20 inclusive | Brief + PO answers (A6) | API | Yes |
+| S10 | Search plus category combine | Search "hammer", then tick the Hammer category | Every result contains "hammer" and is in Hammer | Brief + PO answers (A7) | UI | Yes |
+| S11 | Search plus category plus price combine | Search, tick a category, set a price range | Every result matches all three | Brief + PO answers (A7) | UI | Manual |
+| S12 | Sort by price low to high across pages | GET /products?sort=price,asc for page 1 and page 2 | Prices go up on each page, and page 2's first price is at least page 1's last | Brief + PO answers (A8) | API | Yes |
 | S13 | Sort by price high to low | GET /products?sort=price,desc | Prices go down | Brief | API | Manual |
 | S14 | Sort by name A–Z and Z–A | Choose each sort in the UI | Names are in alphabetical / reverse order | Brief | UI | Manual |
 | S15 | UI and API agree | Search "pliers" in the UI and the API | Same number of products | Brief ("accurate") | Both | Manual |
-| S16 | Search is quick | Time GET /products/search?q=hammer | The response arrives within about 2 seconds | A11 | API | Manual |
+| S16 | Search is quick | Time GET /products/search?q=hammer | The response arrives within about 2 seconds | PO answers (A11) | API | Manual |
+| S17 | Min price higher than max | GET /products?between=price,50,10 | No error: an empty list or a message | Assumption A13 | API | Manual |
 
 ## 6. Test data and environment
 
@@ -103,17 +106,23 @@
 - Filters or sort show wrong products or the wrong order (S9, S10, S12 fail).
 - Any search breaks the page or shows an error (S6 fails).
 
+## Changes after the PO answers (Thu 10 Dec)
 
-## Automation list (for Thursday, riskiest first)
+- A1 to A8, A10 and A11 now use the PO's answers as their source. All of them matched what I'd assumed.
+- A1 confirmed means the Sledgehammer result is a defect, so risk 1 is now "High (confirmed)" and S1 and S2 will be marked with test.fail().
+- Kept A9, A12 and A14 as assumptions because the PO said "not decided".
+- Added A13 and S17 (min price higher than max), which I hadn't thought to ask about.
+
+## Automation list (riskiest first)
 
 | Order | Scenario | UI/API | Why I chose it |
 |---|---|---|---|
-| 1 | S1: search finds a word anywhere in the name | API | Top risk and already seen failing (Sledgehammer missing). Quick and stable through the API. Marked test.fail() if the PO confirms the defect. |
-| 2 | S12: sort by price works across pages | API | High impact if it breaks. Compare page 1's last price with page 2's first price, with no hard-coded data. |
-| 3 | S9: price range only shows prices inside it | API | Directly tests "accurate" results. Repeatable, and checking every price catches a broken filter straight away. |
-| 4 | S10: search plus category combine | UI | Required UI case. Protects risk 2 and reuses my HomePage page object from Week 2. |
-| 5 | S2: search "hammer" shows Sledgehammer | UI | Proves the top defect from the shopper's side. Short test with role-based locators. |
+| 1 | S1: search finds a word anywhere in the name | API | Top risk and a confirmed defect. Quick and stable through the API. Marked test.fail(). |
+| 2 | S2: search "hammer" shows Sledgehammer | UI | The same defect from the shopper's side. Marked test.fail(). |
+| 3 | S12: sort by price works across pages | API | High impact if it breaks, and checkable with no hard-coded data. |
+| 4 | S9: price range only shows prices inside it | API | Directly tests "accurate" results, and it's repeatable. |
+| 5 | S10: search plus category combine | UI | Protects risk 2 (filters combining) and uses a page object. |
 
-**Left manual:** S4, S5, S6, S11, S13 to S16. One-off or exploratory checks, or already covered by the automated ones.
+**Left manual:** S3 to S8, S11 and S13 to S17. One-off or exploratory checks, or already covered by the automated ones.
 
-**Next most important one I left out:** S8 (price range includes products priced exactly on the limit). It needs a product's exact price picked at runtime, so I'll run it by hand first and automate it only if time is left.
+**Next most important one I left out:** S8 (price range includes the exact limits). It needs a product's exact price picked at runtime, so I'll run it by hand first.

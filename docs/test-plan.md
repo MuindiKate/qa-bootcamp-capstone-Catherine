@@ -126,3 +126,25 @@
 **Left manual:** S3 to S8, S11 and S13 to S17. One-off or exploratory checks, or already covered by the automated ones.
 
 **Next most important one I left out:** S8 (price range includes the exact limits). It needs a product's exact price picked at runtime, so I'll run it by hand first.
+## What I built (Fri 11 Dec)
+
+| ID | Status | Result |
+|---|---|---|
+| S1 | Automated (API) | Fails, known defect D1, marked test.fail() |
+| S2 | Automated (UI) | Fails, known defect D1, marked test.fail() |
+| S3 | Tested by hand | Pass: "hammer" and "HAMMER" both return 6 |
+| S4 | Tested by hand | Pass: "  pliers  " and "pliers" both return 4 |
+| S5 | Tested by hand | Pass: empty search shows the full catalogue |
+| S6 | Tested by hand, then automated (API) | Fail, defect D2: "<b>" is searched as "b". S6a passes (no errors), S6b marked test.fail() |
+| S7 | Tested by hand | Pass: "There are no products found." |
+| S8 | Skipped | Ran out of time. S9 checks the range from the inside, but not a product priced exactly on the limit |
+| S9 | Automated (API) | Pass |
+| S10 | Automated (UI, S10a and S10b) | Pass |
+| S11 | Skipped | S10b already proves search and category apply together. Adding price was lower risk |
+| S12 | Automated (API) | Pass |
+| S13 | Tested by hand | Pass: prices go down |
+| S14 | Skipped | Name sort is lower risk than price sort, which S12 covers |
+| S15 | Covered by S1 and S2 | The UI and the API give the same 6 results for "hammer" |
+| S16 | Skipped | No timing measured. Out of scope on a shared live site |
+| S17 | Tested by hand | Pass: total 0, empty list, no error |
+| O1 | Found by hand | Observation: one-letter search in the UI does nothing |

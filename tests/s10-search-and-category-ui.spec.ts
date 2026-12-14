@@ -9,10 +9,12 @@ test('S10a UI search "hammer" plus category Hammer shows only hammers', async ({
   await home.search('hammer');
   await expect(home.productNames.filter({ hasNotText: /hammer/i })).toHaveCount(0);
 
+  // Wait for the filtered request to come back, so we check the filtered results, not the old ones
+  const filtered = page.waitForResponse((r) => r.url().includes('/products') && r.request().method() === 'GET');
   await home.filterByCategory('Hammer');
+  await filtered;
   await expect(home.categoryCheckbox('Hammer')).toBeChecked();
 
-  // Results still show, and every one still matches the search
   await expect(home.productNames.first()).toBeVisible();
   await expect(home.productNames.filter({ hasNotText: /hammer/i })).toHaveCount(0);
 });

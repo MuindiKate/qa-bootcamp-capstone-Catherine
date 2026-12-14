@@ -71,24 +71,24 @@
 | S5 | Empty search | Click Search with an empty box | The full catalogue shows | PO answers (A4) | UI | Manual |
 | S6 | Special characters | Search %, ' and <b> | The page loads, no error, a normal result or no-results message | PO answers (A5) | UI | Manual |
 | S7 | No results | Search "zzzzzz" | A clear "no products found" message, not a blank page | PO answers (A10) | UI | Manual |
-| S8 | Price range includes both ends | Pick a real product's price from the API, then GET /products?between=price,{price},{price+10} | That product is in the results | PO answers (A6) | API | Manual |
-| S9 | Price range only shows prices inside it | GET /products?between=price,10,20 | Every price is from 10 to 20 inclusive | Brief + PO answers (A6) | API | Yes |
+| S8 | Price range includes both ends | Pick a real product's price from the API, then GET /products?between=price,{price},{price} | That product is in the results | PO answers (A6) | API | Yes (in S9) |
+| S9 | Price range only shows prices inside it, ends included | Read a live product price, then GET /products?between=price,{price},{price} | That product is returned, and every price returned equals that price | Brief + PO answers (A6) | API | Yes |
 | S10 | Search plus category combine | Search "hammer", then tick the Hammer category | Every result contains "hammer" and is in Hammer | Brief + PO answers (A7) | UI | Yes |
 | S11 | Search plus category plus price combine | Search, tick a category, set a price range | Every result matches all three | Brief + PO answers (A7) | UI | Manual |
 | S12 | Sort by price low to high across pages | GET /products?sort=price,asc for page 1 and page 2 | Prices go up on each page, and page 2's first price is at least page 1's last | Brief + PO answers (A8) | API | Yes |
 | S13 | Sort by price high to low | GET /products?sort=price,desc | Prices go down | Brief | API | Manual |
 | S14 | Sort by name A–Z and Z–A | Choose each sort in the UI | Names are in alphabetical / reverse order | Brief | UI | Manual |
-| S15 | UI and API agree | Search "pliers" in the UI and the API | Same number of products | Brief ("accurate") | Both | Manual |
+| S15 | UI and API agree | Search "hammer" in the UI and the API | Same products | Brief ("accurate") | Both | Manual |
 | S16 | Search is quick | Time GET /products/search?q=hammer | The response arrives within about 2 seconds | PO answers (A11) | API | Manual |
 | S17 | Min price higher than max | GET /products?between=price,50,10 | No error: an empty list or a message | Assumption A13 | API | Manual |
 
 ## 6. Test data and environment
 
 - **Where:** the live site and API above, in Chromium (Playwright) and Chrome by hand. CI runs on GitHub Actions (ubuntu-latest).
-- **Data:** no hard-coded product counts or ids, because the catalogue changes (50 products on Tuesday, 62 on Wednesday).
+- **Data:** no hard-coded product counts, ids or prices, because the catalogue changes (50 products on Tuesday, 62 on Wednesday).
   - Search words with known matches: "hammer", "pliers", plus "zzzzzz" for no results.
-  - Prices for boundary tests are read from the API at the start of the test, not typed in.
-  - Category ids come from GET /categories/tree at runtime.
+  - Prices for the price range test are read from the API at the start of the test, not typed in.
+  - Category names are used through the page's checkboxes, not ids.
 - **Risks to the environment:** the site is shared and its data resets. A failure is checked against product, test or environment before it's reported.
 
 ## 7. Release criteria
@@ -109,7 +109,7 @@
 ## Changes after the PO answers (Thu 10 Dec)
 
 - A1 to A8, A10 and A11 now use the PO's answers as their source. All of them matched what I'd assumed.
-- A1 confirmed means the Sledgehammer result is a defect, so risk 1 is now "High (confirmed)" and S1 and S2 will be marked with test.fail().
+- A1 confirmed means the Sledgehammer result is a defect, so risk 1 is now "High (confirmed)" and S1 and S2 are marked with test.fail().
 - Kept A9, A12 and A14 as assumptions because the PO said "not decided".
 - Added A13 and S17 (min price higher than max), which I hadn't thought to ask about.
 
@@ -123,10 +123,11 @@
 | 4 | S9: price range only shows prices inside it | API | Directly tests "accurate" results, and it's repeatable. |
 | 5 | S10: search plus category combine | UI | Protects risk 2 (filters combining) and uses a page object. |
 
-**Left manual:** S3 to S8, S11 and S13 to S17. One-off or exploratory checks, or already covered by the automated ones.
+**Left manual:** S3 to S7, S11 and S13 to S17. One-off or exploratory checks, or already covered by the automated ones.
 
-**Next most important one I left out:** S8 (price range includes the exact limits). It needs a product's exact price picked at runtime, so I'll run it by hand first.
-## What I built (Fri 11 Dec)
+**Why S8 was ranked below S12, S9 and S10, although it's risk 3:** it needs a real product's exact price looked up at runtime and a range built around it, which was more work and more fragile than the others, and S9 already checked the inside of the range. After feedback, I changed S9 to read a live price and check a range with both ends on it, so S8 is now covered too.
+
+## What I built
 
 | ID | Status | Result |
 |---|---|---|
@@ -135,16 +136,18 @@
 | S3 | Tested by hand | Pass: "hammer" and "HAMMER" both return 6 |
 | S4 | Tested by hand | Pass: "  pliers  " and "pliers" both return 4 |
 | S5 | Tested by hand | Pass: empty search shows the full catalogue |
-| S6 | Tested by hand, then automated (API) | Fail, defect D2: "<b>" is searched as "b". S6a passes (no errors), S6b marked test.fail() |
+| S6 | Tested by hand, then automated (API) | Fail, defect D2: "<b>" is searched as "b". S6a passes (no errors, normal response body), S6b marked test.fail() |
 | S7 | Tested by hand | Pass: "There are no products found." |
-| S8 | Skipped | Ran out of time. S9 checks the range from the inside, but not a product priced exactly on the limit |
-| S9 | Automated (API) | Pass |
+| S8 | Covered by S9 (automated, API) | Pass: a range with both ends on a real product's price returns that product |
+| S9 | Automated (API) | Pass: reads a live price and checks both range ends are included |
 | S10 | Automated (UI, S10a and S10b) | Pass |
-| S11 | Skipped | S10b already proves search and category apply together. Adding price was lower risk |
+| S11 | Not tested | S10b already proves search and category apply together. Adding price was lower risk |
 | S12 | Automated (API) | Pass |
 | S13 | Tested by hand | Pass: prices go down |
-| S14 | Skipped | Name sort is lower risk than price sort, which S12 covers |
+| S14 | Not tested | Name sort is lower risk than price sort, which S12 covers |
 | S15 | Covered by S1 and S2 | The UI and the API give the same 6 results for "hammer" |
-| S16 | Skipped | No timing measured. Out of scope on a shared live site |
+| S16 | Not tested | No timing measured. Out of scope on a shared live site |
 | S17 | Tested by hand | Pass: total 0, empty list, no error |
 | O1 | Found by hand | Observation: one-letter search in the UI does nothing |
+
+**Coverage:** 14 of 17 scenarios tested. Not tested: S11, S14, S16.
